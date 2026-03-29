@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypoMaster | Minimalist Speed Test</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Dark Theme (Default) */
+            --bg-color: #323437;
+            --main-color: #e2b714;
+            --caret-color: #e2b714;
+            --sub-color: #646669;
+            --sub-alt-color: #2c2e31;
+            --text-color: #d1d0c5;
+            --error-color: #ca4754;
+            --correct-color: #d1d0c5;
+            --font-main: 'Poppins', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #ffffff;
+            --main-color: #007bff;
+            --caret-color: #007bff;
+            --sub-color: #999;
+            --sub-alt-color: #f8f9fa;
+            --text-color: #212529;
+            --error-color: #dc3545;
+            --correct-color: #212529;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-main);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 2rem;
+            position: relative;
+        }
+
+        /* Header & Settings */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--main-color);
+            letter-spacing: 1px;
+        }
+
+        .settings-bar {
+            display: flex;
+            gap: 20px;
+            background: var(--sub-alt-color);
+            padding: 8px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .setting-item {
+            cursor: pointer;
+            color: var(--sub-color);
+            transition: var(--transition);
+        }
+
+        .setting-item:hover, .setting-item.active {
+            color: var(--main-color);
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 1rem;
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            color: var(--main-color);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .stats-bar.visible { opacity: 1; }
+
+        .stat-val { color: var(--text-color); }
+
+        /* Typing Area */
+        .typing-box {
+            position: relative;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            height: 140px;
+            overflow: hidden;
+            font-family: var(--font-mono);
+            word-break: break-all;
+            margin-bottom: 2rem;
+        }
+
+        #words-wrapper {
+            user-select: none;
+            color: var(--sub-color);
+        }
+
+        .char {
+            position: relative;
+            transition: color 0.1s ease;
+        }
+
+        .char.correct { color: var(--text-color); }
+        .char.incorrect { color: var(--error-color); border-bottom: 2px solid var(--error-color); }
+        
+        /* Caret/Cursor */
+        .caret {
+            position: absolute;
+            width: 2px;
+            height: 1.2em;
+            background-color: var(--caret-color);
+            display: inline-block;
+            animation: blink 1s infinite;
+            top: 4px;
+            left: 0;
+            transition: left 0.1s ease, top 0.1s ease;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Input Hidden */
+        #typing-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: var(--sub-alt-color);
+            border-radius: 2px;
+            margin-bottom: 2rem;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--main-color);
+            transition: width 0.1s linear;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .btn {
+            background: var(--sub-alt-color);
+            border: none;
+            color: var(--sub-color);
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            background: var(--main-color);
+            color: var(--bg-color);
+        }
+
+        /* Result Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .result-modal {
+            background: var(--bg-color);
+            padding: 3rem;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid var(--sub-alt-color);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 2rem 0;
+        }
+
+        .result-item h3 { font-size: 0.9rem; color: var(--sub-color); margin-bottom: 5px; }
+        .result-item p { font-size: 2rem; font-weight: 600; color: var(--main-color); }
+
+        /* Blur Effect */
+        .blur-container {
+            filter: blur(8px);
+            pointer-events: none;
+            transition: filter 0.5s ease;
+        }
+
+        .test-active .blur-container {
+            filter: blur(0);
+            pointer-events: all;
+        }
+
+        .start-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            text-align: center;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .typing-box { font-size: 1.1rem; }
+            .settings-bar { display: none; }
+            .stats-bar { gap: 20px; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="container" id="main-container">
+        <header>
+            <div class="logo">TypoMaster</div>
+            <div class="settings-bar">
+                <div class="setting-item" id="theme-toggle">🌓 Theme</div>
+                <div class="setting-item" id="sound-toggle">🔊 Sound: ON</div>
+                <div class="setting-group" id="time-settings">
+                    <span class="setting-item" data-time="30">30s</span>
+                    <span class="setting-item active" data-time="60">60s</span>
+                    <span class="setting-item" data-time="120">120s</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats-bar" id="live-stats">
+            <div>WPM: <span class="stat-val" id="live-wpm">0</span></div>
+            <div>Acc: <span class="stat-val" id="live-acc">100%</span></div>
+            <div>Time: <span class="stat-val" id="live-timer">60</span>s</div>
+        </div>
+
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div class="start-overlay" id="start-screen">
+            <button class="btn" style="padding: 15px 40px; font-size: 1.2rem;" onclick="startTest()">Click or Press any key to Start</button>
+        </div>
+
+        <div class="blur-container" id="test-area">
+            <div class="typing-box" id="typing-box" onclick="focusInput()">
+                <div id="caret" class="caret"></div>
+                <div id="words-wrapper"></div>
+            </div>
+            <input type="text" id="typing-input" autocomplete="off" autofocus>
+            
+            <div class="controls">
+                <button class="btn" onclick="initTest()">
+                    <span>🔄</span> Restart
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="result-modal">
+            <h2 style="color: var(--text-color)">Test Finished!</h2>
+            <div class="result-grid">
+                <div class="result-item"><h3>WPM</h3><p id="res-wpm">0</p></div>
+                <div class="result-item"><h3>Accuracy</h3><p id="res-acc">0%</p></div>
+                <div class="result-item"><h3>Characters</h3><p id="res-cpm">0</p></div>
+                <div class="result-item"><h3>Mistakes</h3><p id="res-err">0</p></div>
+            </div>
+            <button class="btn" style="width: 100%; justify-content: center;" onclick="closeModal()">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        const paragraphs = [
+            "The quick brown fox jumps over the lazy dog. This classic sentence contains every letter of the alphabet and is often used for typing practice.",
+            "Persistence is the key to mastering any skill. Whether it is coding, writing, or typing, consistency over time leads to remarkable improvement.",
+            "Minimalism is not about having less, it is about making room for more of what matters in life. A clear space leads to a clear mind.",
+            "Technological advancements are changing the world at an unprecedented pace. We must adapt and learn to thrive in this digital era.",
+            "The greatest glory in living lies not in never falling, but in rising every time we fall. Resilience defines our true character.",
+            "In the middle of every difficulty lies opportunity. Every challenge you face is a chance to grow stronger and more capable.",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts. Keep moving forward regardless of the obstacles.",
+            "Programming is the art of telling another human what one wants the computer to do. It is a language of logic and creativity.",
+            "Your time is limited, so do not waste it living someone else's life. Have the courage to follow your heart and intuition.",
+            "Artificial intelligence is a tool, not a replacement for human creativity. It enhances our abilities and opens new doors.",
+            "The best way to predict the future is to create it. Don't wait for opportunities; build the doors you want to walk through.",
+            "Simplicity is the ultimate sophistication. When you remove the unnecessary, you allow the beautiful to stand out clearly.",
+            "Education is the most powerful weapon which you can use to change the world. Knowledge is a flame that lights the path.",
+            "A journey of a thousand miles begins with a single step. Start where you are, use what you have, and do what you can.",
+            "The only way to do great work is to love what you do. If you haven't found it yet, keep looking and don't settle for less.",
+            "Life is what happens when you're busy making other plans. Embrace the unexpected and find joy in the present moment.",
+            "Be the change that you wish to see in the world. Your actions have ripples that reach further than you can imagine.",
+            "The mind is everything. What you think you become. Positive thoughts lead to a positive and productive life.",
+            "Great things never come from comfort zones. Growth requires us to step into the unknown and challenge ourselves.",
+            "Don't count the days, make the days count. Every moment is a gift and an opportunity to make a meaningful impact.",
+            "Happiness is not something ready made. It comes from your own actions and how you choose to perceive the world around you.",
+            "Believe you can and you're halfway there. Confidence is the foundation upon which success is built and sustained.",
+            "Everything you've ever wanted is on the other side of fear. Face your doubts and take the leap toward your dreams.",
+            "The secret of getting ahead is getting started. Don't let the magnitude of a task paralyze your progress.",
+            "Focus on being productive instead of busy. Efficiency is doing things right; effectiveness is doing the right things."
+        ];
+
+        // State Management
+        let timer = 60;
+        let maxTime = 60;
+        let isTestStarted = false;
+        let timerInterval = null;
+        let mistakes = 0;
+        let charIndex = 0;
+        let soundEnabled = true;
+
+        // Elements
+        const wordsWrapper = document.getElementById('words-wrapper');
+        const inputField = document.getElementById('typing-input');
+        const caret = document.getElementById('caret');
+        const liveWpm = document.getElementById('live-wpm');
+        const liveAcc = document.getElementById('live-acc');
+        const liveTimer = document.getElementById('live-timer');
+        const progressBar = document.getElementById('progress-bar');
+        const startScreen = document.getElementById('start-screen');
+        const testArea = document.getElementById('test-area');
+
+        // Audio Context for typing sound (Bonus)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTypeSound() {
+            if (!soundEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        // Initialize Paragraph
+        function initTest() {
+            clearInterval(timerInterval);
+            isTestStarted = false;
+            charIndex = 0;
+            mistakes = 0;
+            timer = maxTime;
+            
+            // Reset UI
+            wordsWrapper.innerHTML = "";
+            const randomPara = paragraphs[Math.floor(Math.random() * paragraphs.length)];
+            randomPara.split("").forEach(char => {
+                let span = `<span>${char}</span>`;
+                wordsWrapper.innerHTML += span;
+            });
+            wordsWrapper.querySelectorAll('span')[0].classList.add('active');
+            
+            inputField.value = "";
+            liveTimer.innerText = timer;
+            liveWpm.innerText = "0";
+            liveAcc.innerText = "100%";
+            progressBar.style.width = "0%";
+            caret.style.left = "0px";
+            caret.style.top = "4px";
+            
+            document.getElementById('live-stats').classList.remove('visible');
+            document.getElementById('main-container').classList.remove('test-active');
+            startScreen.style.display = "block";
+        }
+
+        function startTest() {
+            if (isTestStarted) return;
+            isTestStarted = true;
+            startScreen.style.display = "none";
+            document.getElementById('main-container').classList.add('test-active');
+            document.getElementById('live-stats').classList.add('visible');
+            focusInput();
+            
+            timerInterval = setInterval(() => {
+                if (timer > 0) {
+                    timer--;
+                    liveTimer.innerText = timer;
+                    let progress = ((maxTime - timer) / maxTime) * 100;
+                    progressBar.style.width = progress + "%";
+                    updateStats();
+                } else {
+                    endTest();
+                }
+            }, 1000);
+        }
+
+        function focusInput() {
+            inputField.focus();
+        }
+
+        // Typing Logic
+        inputField.addEventListener('input', (e) => {
+            if (!isTestStarted) startTest();
+            
+            const characters = wordsWrapper.querySelectorAll('span');
+            let typedChar = inputField.value.split("")[charIndex];
+
+            if (charIndex < characters.length && timer > 0) {
+                if (typedChar == null) { // Backspace handling
+                    if (charIndex > 0) {
+                        charIndex--;
+                        if (characters[charIndex].classList.contains('incorrect')) mistakes--;
+                        characters[charIndex].classList.remove('correct', 'incorrect');
+                    }
+                } else {
+                    if (characters[charIndex].innerText === typedChar) {
+                        characters[charIndex].classList.add('correct');
+                    } else {
+                        mistakes++;
+                        characters[charIndex].classList.add('incorrect');
+                    }
+                    charIndex++;
+                }
+
+                // Move Caret
+                if (charIndex < characters.length) {
+                    const activeChar = characters[charIndex];
+                    caret.style.left = activeChar.offsetLeft + "px";
+                    caret.style.top = activeChar.offsetTop + 4 + "px";
+                }
+                
+                playTypeSound();
+                updateStats();
+            } else {
+                endTest();
+            }
+        });
+
+        function updateStats() {
+            let wpm = Math.round(((charIndex - mistakes) / 5) / ((maxTime - timer) / 60));
+            wpm = wpm < 0 || !wpm || wpm === Infinity ? 0 : wpm;
+            liveWpm.innerText = wpm;
+
+            let accuracy = Math.round(((charIndex - mistakes) / charIndex) * 100);
+            accuracy = accuracy < 0 || !accuracy || accuracy === Infinity ? 100 : accuracy;
+            liveAcc.innerText = accuracy + "%";
+        }
+
+        function endTest() {
+            clearInterval(timerInterval);
+            inputField.disabled = true;
+            showResult();
+        }
+
+        function showResult() {
+            const wpm = liveWpm.innerText;
+            const acc = liveAcc.innerText;
+            const cpm = charIndex;
+            
+            document.getElementById('res-wpm').innerText = wpm;
+            document.getElementById('res-acc').innerText = acc;
+            document.getElementById('res-cpm').innerText = cpm;
+            document.getElementById('res-err').innerText = mistakes;
+            
+            document.getElementById('modal').style.display = "flex";
+            
+            // Save to Leaderboard (Local Storage Bonus)
+            saveScore(wpm, acc);
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = "none";
+            inputField.disabled = false;
+            initTest();
+        }
+
+        // Theme Toggle
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', newTheme);
+        });
+
+        // Time Settings
+        document.getElementById('time-settings').addEventListener('click', (e) => {
+            if (e.target.classList.contains('setting-item')) {
+                document.querySelectorAll('#time-settings .setting-item').forEach(i => i.classList.remove('active'));
+                e.target.classList.add('active');
+                maxTime = parseInt(e.target.getAttribute('data-time'));
+                initTest();
+            }
+        });
+
+        // Sound Toggle
+        document.getElementById('sound-toggle').addEventListener('click', (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.innerText = `🔊 Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+        });
+
+        function saveScore(wpm, acc) {
+            let history = JSON.parse(localStorage.getItem('typoHistory') || "[]");
+            history.push({ wpm, acc, date: new Date().toLocaleDateString() });
+            history.sort((a,b) => b.wpm - a.wpm);
+            localStorage.setItem('typoHistory', JSON.stringify(history.slice(0, 5)));
+        }
+
+        // Start on any key press
+        window.addEventListener('keydown', (e) => {
+            if (!isTestStarted && e.key.length === 1) {
+                startTest();
+            }
+        });
+
+        // Init on load
+        window.onload = initTest;
+    </script>
+</body>
+</html>
